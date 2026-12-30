@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icon.png">
+<title>Cadence</title>
+<style>
+:root{--a:#fa2d55;--g:#8e8e93;--l:#2c2c2e}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:#000;color:#fff;font:16px/1.35 -apple-system,Inter,Roboto,sans-serif;overflow-x:hidden}
+button,input{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+main{padding:calc(env(safe-area-inset-top) + 20px) 20px 170px;max-width:700px;margin:auto}
+h1{font-size:34px;letter-spacing:-.5px;margin-bottom:14px}h2{font-size:21px;margin:24px 0 12px}
+.sub{color:var(--g);font-size:14px}
+.ell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+img,.ph{display:block;background:var(--l);object-fit:cover;border-radius:8px;aspect-ratio:1}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(145px,1fr));gap:18px 14px}
+.card{text-align:left;min-width:0}.card img,.card .ph{width:100%;margin-bottom:6px}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:8px 0;border-bottom:1px solid #1f1f21}
+.row img,.row .ph{width:48px;height:48px;flex:none;border-radius:5px}.row div:last-child{min-width:0;flex:1}
+.seg{display:flex;background:#1c1c1e;border-radius:9px;padding:2px;margin-bottom:18px}
+.seg button{flex:1;padding:6px;border-radius:7px;font-size:14px}.seg .on{background:#48484a}
+.back{color:var(--a);margin-bottom:12px}
+.hero{text-align:center;margin-bottom:12px}.hero img{width:min(70%,280px);margin:0 auto 14px;box-shadow:0 12px 40px #000a}
+.pill{background:#1c1c1e;color:var(--a);font-weight:600;border-radius:10px;padding:12px 28px;margin:12px 4px 0}
+.solid{background:var(--a);color:#fff}
+.field{width:100%;background:#1c1c1e;border-radius:10px;padding:12px;user-select:text;cursor:text;margin:8px 0}
+code{display:block;background:#1c1c1e;padding:10px;border-radius:8px;word-break:break-all;user-select:all;margin:8px 0}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#161618ee;backdrop-filter:blur(20px);padding:6px 0 calc(env(safe-area-inset-bottom) + 6px)}
+nav button{flex:1;color:var(--g);font-size:11px}nav .on{color:var(--a)}
+nav svg{display:block;margin:0 auto 2px;width:26px;height:26px;fill:currentColor}
+#mini{position:fixed;left:10px;right:10px;bottom:calc(env(safe-area-inset-bottom) + 66px);max-width:680px;margin:auto;display:flex;align-items:center;gap:10px;background:#2c2c2ef2;border-radius:14px;padding:8px 10px;box-shadow:0 4px 20px #0009}
+#mini img,#mini .ph{width:42px;height:42px;border-radius:6px;flex:none}#mini .t{flex:1;min-width:0;text-align:left}
+.ic{width:44px;height:44px;display:grid;place-items:center;flex:none}.ic svg{width:28px;height:28px;fill:currentColor}
+#np{position:fixed;inset:0;z-index:5;background:#111;transform:translateY(101%);transition:transform .35s;overflow:hidden}
+#np.open{transform:none}
+#bg{position:absolute;inset:-60px;background:center/cover;filter:blur(50px) brightness(.45) saturate(1.6)}
+#npc{position:relative;height:100%;max-width:500px;margin:auto;display:flex;flex-direction:column;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 10px) 28px calc(env(safe-area-inset-bottom) + 24px)}
+#grab{width:100%;padding:10px}#grab::after{content:"";display:block;width:40px;height:5px;border-radius:3px;background:#fff6;margin:auto}
+#art{width:100%;max-height:46vh;object-fit:contain;background:none;border-radius:12px;transition:transform .3s;filter:drop-shadow(0 12px 30px #0008)}
+.paused #art{transform:scale(.82)}
+input[type=range]{width:100%;accent-color:#fff}
+.between{display:flex;justify-content:space-between;align-items:center}
+.big{width:70px;height:70px}.big svg{width:48px;height:48px}
+.dim{opacity:.45}.act{color:var(--a);opacity:1}
+#toast{position:fixed;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 12px);z-index:9;background:#3a3a3c;border-radius:12px;padding:12px;text-align:center}
+[hidden]{display:none!important}
+</style></head><body>
+<main id="view"></main>
+<div id="mini" hidden></div>
+<nav id="nav" hidden></nav>
+<section id="np">
+ <div id="bg"></div>
+ <div id="npc">
+  <button id="grab" aria-label="Close player"></button>
+  <img id="art" alt="">
+  <div><div id="title" class="ell" style="font-size:22px;font-weight:700"></div><div id="artist" class="ell" style="opacity:.65;font-size:19px"></div></div>
+  <div><input id="seek" type="range" min="0" value="0" aria-label="Seek"><div class="between sub"><span id="cur"></span><span id="dur"></span></div></div>
+  <div class="between" style="justify-content:space-evenly" id="ctl"></div>
+  <div class="between"><button id="shuf" class="ic" aria-label="Shuffle"></button><button id="dev" class="sub"></button><button id="rep" class="ic" aria-label="Repeat"></button></div>
+ </div>
+</section>
+<div id="toast" hidden></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const icon=p=>`<svg viewBox="0 0 24 24"><path d="${p}"/></svg>`;
+const I={home:'M12 3 3 11h2v10h5v-6h4v6h5V11h2z',lib:'M4 4h2v16H4zm5 0h2v16H9zm4 1 2-1 6 15-2 1z',search:'M10 3a7 7 0 1 0 4.2 12.6l5.1 5.1 1.4-1.4-5.1-5.1A7 7 0 0 0 10 3zm0 2a5 5 0 1 1 0 10 5 5 0 0 1 0-10z',play:'M7 4v16l13-8z',pause:'M6 4h4v16H6zm8 0h4v16h-4z',next:'M3 5l9 7-9 7zm9 0 9 7-9 7z',prev:'M21 5l-9 7 9 7zm-9 0-9 7 9 7z',shuf:'M17 3l4 4-4 4V8h-2l-8 10H3v-2h3l8-10h3zM3 6h4l2.5 3-1.3 1.6L6 8H3zm10.800 7.400L15 16h2v-3l4 4-4 4v-3h-3l-1.500-2z',rep:'M7 7h10v3l4-4-4-4v3H5v6h2zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2z'};
+const REDIRECT=location.origin+location.pathname;
+const SCOPES='user-read-playback-state user-modify-playback-state user-read-currently-playing user-library-read playlist-read-private playlist-read-collaborative user-read-recently-played';
+const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}},del:k=>{try{localStorage.removeItem(k)}catch{}}};
+
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t.h);t.h=setTimeout(()=>t.hidden=true,4000)}
+
+/* ---- sign in (PKCE, no secret) ---- */
+const b64=a=>btoa(String.fromCharCode(...new Uint8Array(a))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+async function login(){
+  const v=b64(crypto.getRandomValues(new Uint8Array(48))),state=b64(crypto.getRandomValues(new Uint8Array(12)));
+  store.set('v',v);store.set('state',state);
+  const c=b64(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)));
+  location.href='https://accounts.spotify.com/authorize?'+new URLSearchParams({client_id:store.get('cid'),response_type:'code',redirect_uri:REDIRECT,scope:SCOPES,state,code_challenge_method:'S256',code_challenge:c});
+}
+async function token(body){
+  const r=await fetch('https://accounts.spotify.com/api/token',{method:'POST',body:new URLSearchParams({client_id:store.get('cid'),...body})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){if(j.error==='invalid_grant'){store.del('rt');store.del('at')}throw Error(j.error_description||'Sign-in failed')}
+  store.set('at',j.access_token);store.set('exp',Date.now()+(j.expires_in-60)*1000);
+  if(j.refresh_token)store.set('rt',j.refresh_token);
+}
+let refreshing;
+async function api(path,method='GET',body){
+  if(Date.now()>+store.get('exp')){
+    refreshing??=token({grant_type:'refresh_token',refresh_token:store.get('rt')}).finally(()=>refreshing=null);
+    await refreshing;
+  }
+  const r=await fetch('https://api.spotify.com/v1'+path,{method,headers:{Authorization:'Bearer '+store.get('at'),...(body&&{'Content-Type':'application/json'})},body:body&&JSON.stringify(body)});
+  const text=await r.text();let j=null;try{j=JSON.parse(text)}catch{}
+  if(!r.ok){const e=Error(r.status===429?'Too many requests. Wait a moment.':j?.error?.message||'Spotify error '+r.status);e.status=r.status;throw e}
+  return j;
+}
+
+/* ---- views ---- */
+const pic=(o,small)=>{const i=o?.images||o?.album?.images;const u=i?.length&&i[small?i.length-1:0].url;return u?`<img src="${esc(u)}" alt="" loading="lazy">`:'<div class="ph"></div>'};
+const names=t=>(t.artists||[]).map(a=>a.name).join(', ')||t.show?.name||'';
+let lists={},nlist=0;
+const card=(o,type)=>`<button class="card" data-open="${type}:${esc(o.id)}">${pic(o)}<div class="ell">${esc(o.name)}</div><div class="sub ell">${esc(type==='album'?names(o):o.owner?.display_name||'Playlist')}</div></button>`;
+function rows(tracks,context){
+  const id=++nlist;lists[id]={tracks,context};
+  return tracks.map((t,i)=>`<button class="row" data-play="${id}:${i}">${pic(t,1)}<div><div class="ell">${esc(t.name)}</div><div class="sub ell">${esc(names(t))}</div></div></button>`).join('')||'<p class="sub">Nothing here yet.</p>';
+}
+let tab='home',seg='playlists',render=0;
+async function show(fn){
+  const n=++render,v=$('#view');v.innerHTML='<p class="sub">Loading…</p>';scrollTo(0,0);
+  try{const h=await fn();if(n===render)v.innerHTML=h}
+  catch(e){if(n!==render)return;if(!store.get('rt'))return setup();v.innerHTML=`<p>${esc(e.message)}</p><button class="pill" data-tab="${tab}">Try again</button><button class="pill" data-out>Sign out</button>`}
+}
+const views={
+  home:async()=>{
+    const [r,p]=await Promise.all([api('/me/player/recently-played?limit=50'),api('/me/playlists?limit=10')]);
+    const seen=new Set(),recent=r.items.map(x=>x.track).filter(t=>!seen.has(t.id)&&seen.add(t.id));
+    return `<h1>Home</h1><h2>Your Playlists</h2><div class="grid">${p.items.filter(Boolean).slice(0,6).map(x=>card(x,'playlist')).join('')}</div><h2>Recently Played</h2>${rows(recent.slice(0,20))}<p style="text-align:center"><button class="pill" data-out>Sign out</button></p>`;
+  },
+  library:async()=>{
+    const head=`<h1>Library</h1><div class="seg">${['playlists','albums','songs'].map(s=>`<button data-seg="${s}" class="${s===seg?'on':''}">${s[0].toUpperCase()+s.slice(1)}</button>`).join('')}</div>`;
+    if(seg==='songs'){const j=await api('/me/tracks?limit=50');return head+rows(j.items.map(x=>x.track))+more(j.next,'songs')}
+    const j=await api(seg==='albums'?'/me/albums?limit=50':'/me/playlists?limit=50');
+    const cards=j.items.filter(Boolean).map(x=>seg==='albums'?card(x.album,'album'):card(x,'playlist')).join('');
+    return head+`<div class="grid">${cards}</div>`+more(j.next,seg);
+  },
+  search:async()=>`<h1>Search</h1><form id="sf"><input class="field" id="q" type="search" placeholder="Songs and albums" aria-label="Search"></form><div id="res"></div>`
+};
+const more=(next,kind)=>next?`<p style="text-align:center"><button class="pill" data-more="${kind}" data-url="${esc(next.replace('https://api.spotify.com/v1',''))}">Load more</button></p>`:'';
+async function loadMore(b){
+  const j=await api(b.dataset.url),k=b.dataset.more,p=b.parentElement;
+  const h=k==='songs'?rows(j.items.map(x=>x.track)):`<div class="grid" style="margin-top:18px">${j.items.filter(Boolean).map(x=>k==='albums'?card(x.album,'album'):card(x,'playlist')).join('')}</div>`;
+  p.insertAdjacentHTML('beforebegin',h);p.outerHTML=more(j.next,k);
+}
+async function detail(type,id){
+  const o=await api(`/${type}s/${id}`);
+  const page=type==='album'?o.tracks:(o.items||o.tracks);
+  let tracks=[],next=page?.next;
+  if(page?.items)tracks=page.items.map(x=>type==='album'?{...x,images:o.images}:(x.item||x.track)).filter(Boolean);
+  for(let n=0;next&&n<5;n++){const j=await api(next.replace('https://api.spotify.com/v1',''));tracks.push(...j.items.map(x=>type==='album'?{...x,images:o.images}:(x.item||x.track)).filter(Boolean));next=j.next}
+  return `<button class="back" data-tab="${tab}">‹ Back</button><div class="hero">${pic(o)}<h2 style="margin:0">${esc(o.name)}</h2><div class="sub">${esc(type==='album'?names(o):o.owner?.display_name)}</div><button class="pill solid" data-ctx="${esc(o.uri)}" data-sh="false">▶ Play</button><button class="pill" data-ctx="${esc(o.uri)}" data-sh="true">Shuffle</button></div>`
+    +(page?.items?rows(tracks,o.uri):'<p class="sub">Spotify only lists songs for your own playlists. You can still press Play.</p>');
+}
+async function search(q){
+  const r=$('#res');r.innerHTML='<p class="sub">Searching…</p>';
+  const j=await api('/search?'+new URLSearchParams({q,type:'track,album',limit:10}));
+  r.innerHTML=`<h2>Songs</h2>${rows(j.tracks.items)}<h2>Albums</h2><div class="grid">${j.albums.items.filter(Boolean).map(x=>card(x,'album')).join('')}</div>`;
+}
+function go(t){tab=t;drawNav();show(views[t])}
+function drawNav(){$('#nav').innerHTML=[['home','Home',I.home],['library','Library',I.lib],['search','Search',I.search]].map(([k,n,p])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${icon(p)}${n}</button>`).join('')}
+
+/* ---- player ---- */
+let st=null,at=0,seeking=false,shownDevice;
+const fmt=ms=>{const s=Math.max(0,ms/1000|0);return (s/60|0)+':'+String(s%60).padStart(2,'0')};
+async function poll(){
+  if(!store.get('rt'))return;
+  try{st=await api('/me/player?additional_types=track,episode');at=Date.now();draw()}catch{}
+}
+function draw(){
+  const t=st?.item,m=$('#mini');m.hidden=!t;if(!t)return;
+  const img=(t.album?.images||t.images||[])[0]?.url||'';
+  const key=t.uri+st.is_playing;
+  if(m.dataset.k!==key){
+    m.dataset.k=key;
+    m.innerHTML=`${img?`<img src="${esc(img)}" alt="">`:'<div class="ph"></div>'}<button class="t" data-np><div class="ell">${esc(t.name)}</div><div class="sub ell">${esc(names(t))}</div></button><button class="ic" data-cmd="toggle" aria-label="Play or pause">${icon(st.is_playing?I.pause:I.play)}</button><button class="ic" data-cmd="next" aria-label="Next">${icon(I.next)}</button>`;
+    $('#art').src=img||'icon.png';$('#bg').style.backgroundImage=`url("${img}")`;
+    $('#title').textContent=t.name;$('#artist').textContent=names(t);
+    $('#ctl').innerHTML=`<button class="ic big" data-cmd="previous" aria-label="Previous">${icon(I.prev)}</button><button class="ic big" data-cmd="toggle" aria-label="Play or pause">${icon(st.is_playing?I.pause:I.play)}</button><button class="ic big" data-cmd="next" aria-label="Next">${icon(I.next)}</button>`;
+  }
+  $('#np').classList.toggle('paused',!st.is_playing);
+  $('#dev').textContent=st.device?.name||'';
+  $('#shuf').className='ic '+(st.shuffle_state?'act':'dim');
+  $('#rep').className='ic '+(st.repeat_state!=='off'?'act':'dim');
+  tick();
+}
+function tick(){
+  if(!st?.item||seeking)return;
+  const d=st.item.duration_ms,p=Math.min(d,(st.progress_ms||0)+(st.is_playing?Date.now()-at:0));
+  $('#seek').max=d;$('#seek').value=p;$('#cur').textContent=fmt(p);$('#dur').textContent='-'+fmt(d-p);
+}
+async function playBody(body,shuffle){
+  const d=(await api('/me/player/devices')).devices.filter(x=>!x.is_restricted);
+  const dev=d.find(x=>x.is_active)||d.find(x=>x.type==='Smartphone')||d[0];
+  if(!dev){toast('Open the Spotify app, play any song for a second, then come back.');return}
+  const q='device_id='+encodeURIComponent(dev.id);
+  if(shuffle!==undefined)await api(`/me/player/shuffle?state=${shuffle}&${q}`,'PUT');
+  await api('/me/player/play?'+q,'PUT',body);
+}
+async function command(c){
+  if(c==='toggle'){if(st?.is_playing)await api('/me/player/pause','PUT');else await playBody()}
+  else await api('/me/player/'+c,'POST');
+}
+const later=()=>setTimeout(poll,700);
+
+document.addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+  try{
+    if(d.tab)go(d.tab);
+    else if(d.seg){seg=d.seg;go('library')}
+    else if(d.open){const [ty,id]=d.open.split(':');show(()=>detail(ty,id))}
+    else if(d.more)await loadMore(b);
+    else if(d.play){
+      const [l,i]=d.play.split(':').map(Number),{tracks,context}=lists[l];
+      await playBody(context?{context_uri:context,offset:{uri:tracks[i].uri}}:{uris:tracks.slice(i,i+50).map(t=>t.uri)});later();
+    }
+    else if(d.ctx){await playBody({context_uri:d.ctx},d.sh);later()}
+    else if(d.cmd){await command(d.cmd);later()}
+    else if('np' in d)$('#np').classList.add('open');
+    else if(b.id==='grab')$('#np').classList.remove('open');
+    else if(b.id==='shuf'){await api('/me/player/shuffle?state='+!st.shuffle_state,'PUT');later()}
+    else if(b.id==='rep'){const n={off:'context',context:'track',track:'off'}[st.repeat_state];await api('/me/player/repeat?state='+n,'PUT');toast('Repeat: '+(n==='context'?'all':n==='track'?'one':'off'));later()}
+    else if('out' in d){['at','rt','exp'].forEach(store.del);location.reload()}
+    else if(b.id==='go'){const c=$('#cid').value.trim();if(!/^[0-9a-f]{32}$/i.test(c))return toast('A Client ID is 32 letters and numbers.');store.set('cid',c);await login()}
+  }catch(err){toast(err.message)}
+});
+document.addEventListener('submit',e=>{e.preventDefault();const q=$('#q').value.trim();if(q){$('#q').blur();search(q).catch(x=>toast(x.message))}});
+$('#shuf').innerHTML=icon(I.shuf);$('#rep').innerHTML=icon(I.rep);
+$('#seek').addEventListener('input',e=>{seeking=true;$('#cur').textContent=fmt(e.target.value)});
+$('#seek').addEventListener('change',async e=>{const v=Math.round(e.target.value);try{await api('/me/player/seek?position_ms='+v,'PUT');st.progress_ms=v;at=Date.now()}catch(x){toast(x.message)}seeking=false;later()});
+
+function setup(){
+  $('#nav').hidden=$('#mini').hidden=true;
+  $('#view').innerHTML=`<h1>Cadence</h1><p class="sub">A one-time setup.</p><h2>1. Add this Redirect URI to your Spotify app</h2><code>${esc(REDIRECT)}</code><h2>2. Paste your Client ID</h2><input class="field" id="cid" placeholder="Client ID" value="${esc(store.get('cid')||'')}" autocomplete="off"><button class="pill solid" id="go">Sign in with Spotify</button>`;
+}
+(async()=>{
+  const u=new URLSearchParams(location.search),code=u.get('code');
+  if(code||u.get('error')){
+    history.replaceState(null,'',REDIRECT);
+    if(code&&u.get('state')===store.get('state')){try{await token({grant_type:'authorization_code',code,redirect_uri:REDIRECT,code_verifier:store.get('v')})}catch(e){toast(e.message)}}
+    else toast('Sign-in was cancelled.');
+  }
+  if(!store.get('rt'))return setup();
+  $('#nav').hidden=false;go('home');poll();
+  setInterval(()=>{if(!document.hidden)poll()},5000);setInterval(tick,1000);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)poll()});
+})();
+</script></body></html>
