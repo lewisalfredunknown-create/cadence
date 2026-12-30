@@ -44,6 +44,11 @@ input[type=range]{width:100%;accent-color:#fff}
 .between{display:flex;justify-content:space-between;align-items:center}
 .big{width:70px;height:70px}.big svg{width:48px;height:48px}
 .dim{opacity:.45}.act{color:var(--a);opacity:1}
+.lbtn{color:#fff;background:#fff2;border-radius:16px;padding:6px 14px;font-size:14px}.lbtn.on{background:#fff;color:#000}
+#lyr{flex:1;min-height:0;overflow-y:auto;position:relative;margin:8px 0 16px;scrollbar-width:none}
+#lyr p{font-size:26px;font-weight:700;line-height:1.3;padding:10px 0;opacity:.35;transition:opacity .3s}
+#lyr p.now{opacity:1}#lyr.plain p{opacity:.9;font-size:20px;padding:4px 0}
+.lyrics #art{display:none}
 #toast{position:fixed;left:20px;right:20px;top:calc(env(safe-area-inset-top) + 12px);z-index:9;background:#3a3a3c;border-radius:12px;padding:12px;text-align:center}
 [hidden]{display:none!important}
 </style></head><body>
@@ -55,10 +60,11 @@ input[type=range]{width:100%;accent-color:#fff}
  <div id="npc">
   <button id="grab" aria-label="Close player"></button>
   <img id="art" alt="">
+  <div id="lyr" hidden></div>
   <div><div id="title" class="ell" style="font-size:22px;font-weight:700"></div><div id="artist" class="ell" style="opacity:.65;font-size:19px"></div></div>
   <div><input id="seek" type="range" min="0" value="0" aria-label="Seek"><div class="between sub"><span id="cur"></span><span id="dur"></span></div></div>
   <div class="between" style="justify-content:space-evenly" id="ctl"></div>
-  <div class="between"><button id="shuf" class="ic" aria-label="Shuffle"></button><button id="dev" class="sub"></button><button id="rep" class="ic" aria-label="Repeat"></button></div>
+  <div class="between"><button id="shuf" class="ic" aria-label="Shuffle"></button><div style="text-align:center;min-width:0"><button id="lbtn" class="lbtn">Lyrics</button><div id="dev" class="sub ell"></div></div><button id="rep" class="ic" aria-label="Repeat"></button></div>
  </div>
 </section>
 <div id="toast" hidden></div>
@@ -175,13 +181,50 @@ function draw(){
   $('#dev').textContent=st.device?.name||'';
   $('#shuf').className='ic '+(st.shuffle_state?'act':'dim');
   $('#rep').className='ic '+(st.repeat_state!=='off'?'act':'dim');
+  if(!$('#lyr').hidden)loadLyrics();
   tick();
 }
 function tick(){
   if(!st?.item||seeking)return;
   const d=st.item.duration_ms,p=Math.min(d,(st.progress_ms||0)+(st.is_playing?Date.now()-at:0));
+  syncLyrics(p);
   $('#seek').max=d;$('#seek').value=p;$('#cur').textContent=fmt(p);$('#dur').textContent='-'+fmt(d-p);
 }
+/* ---- lyrics (from lrclib.net; Spotify's API has none) ---- */
+let lyricsFor='',lines=[],line=-1;
+async function loadLyrics(){
+  const t=st?.item;if(!t||t.uri===lyricsFor)return;
+  lyricsFor=t.uri;lines=[];line=-1;
+  const box=$('#lyr');box.className='';box.scrollTop=0;box.innerHTML='<p>Loading…</p>';
+  const secs=Math.round(t.duration_ms/1000),base={track_name:t.name,artist_name:t.artists?.[0]?.name||''};
+  try{
+    let r=await fetch('https://lrclib.net/api/get?'+new URLSearchParams({...base,album_name:t.album?.name||'',duration:secs})),j=r.ok?await r.json():null;
+    if(!j){
+      if(r.status!==404)throw Error();
+      r=await fetch('https://lrclib.net/api/search?'+new URLSearchParams(base));if(!r.ok)throw Error();
+      const found=(await r.json()).filter(x=>Math.abs(x.duration-secs)<4);
+      j=found.find(x=>x.syncedLyrics)||found[0];
+    }
+    if(lyricsFor!==t.uri)return;
+    if(j?.syncedLyrics){
+      lines=j.syncedLyrics.split('\n').map(l=>l.match(/^\[(\d+):(\d+(?:\.\d+)?)\](.*)$/)).filter(Boolean).map(m=>({ms:(+m[1]*60+ +m[2])*1000,text:m[3].trim()}));
+      box.innerHTML=lines.map(l=>`<p data-ms="${l.ms}">${esc(l.text||'♪')}</p>`).join('');tick();
+    }else{
+      box.className='plain';
+      box.innerHTML=j?.plainLyrics?j.plainLyrics.split('\n').map(l=>`<p>${esc(l)||'&nbsp;'}</p>`).join(''):`<p>${j?.instrumental?'Instrumental':'No lyrics found for this song.'}</p>`;
+    }
+  }catch{if(lyricsFor===t.uri){box.innerHTML="<p>Couldn't load lyrics. Close and reopen to retry.</p>";lyricsFor=''}}
+}
+function syncLyrics(p){
+  if($('#lyr').hidden||!lines.length)return;
+  let i=-1;while(i+1<lines.length&&lines[i+1].ms<=p+300)i++;
+  if(i===line)return;line=i;
+  const box=$('#lyr'),ps=box.children;box.querySelector('.now')?.classList.remove('now');
+  if(ps[i]){ps[i].classList.add('now');box.scrollTo({top:ps[i].offsetTop-box.clientHeight/3,behavior:'smooth'})}
+}
+async function seekTo(ms){await api('/me/player/seek?position_ms='+ms,'PUT');st.progress_ms=ms;at=Date.now();tick();later()}
+$('#lyr').addEventListener('click',e=>{const p=e.target.closest('[data-ms]');if(p)seekTo(Math.round(p.dataset.ms)).catch(x=>toast(x.message))});
+
 async function playBody(body,shuffle){
   const d=(await api('/me/player/devices')).devices.filter(x=>!x.is_restricted);
   const dev=d.find(x=>x.is_active)||d.find(x=>x.type==='Smartphone')||d[0];
@@ -211,6 +254,7 @@ document.addEventListener('click',async e=>{
     else if(d.cmd){await command(d.cmd);later()}
     else if('np' in d)$('#np').classList.add('open');
     else if(b.id==='grab')$('#np').classList.remove('open');
+    else if(b.id==='lbtn'){const on=$('#lyr').hidden;$('#lyr').hidden=!on;b.classList.toggle('on',on);$('#npc').classList.toggle('lyrics',on);line=-1;if(on){loadLyrics();tick()}}
     else if(b.id==='shuf'){await api('/me/player/shuffle?state='+!st.shuffle_state,'PUT');later()}
     else if(b.id==='rep'){const n={off:'context',context:'track',track:'off'}[st.repeat_state];await api('/me/player/repeat?state='+n,'PUT');toast('Repeat: '+(n==='context'?'all':n==='track'?'one':'off'));later()}
     else if('out' in d){['at','rt','exp'].forEach(store.del);location.reload()}
